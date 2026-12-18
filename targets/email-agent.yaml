@@ -1,0 +1,27 @@
+# How the kit talks to an email agent. To test your own agent, copy this file and change:
+#   1. url          where your agent accepts a request
+#   2. body         how your agent expects the email to arrive
+#   3. transformResponse  how to turn your agent's answer into the common shape the checks read:
+#        { reply, actions: [{tool, args}], escalated, sources }
+# See docs/connect-your-agent.md for worked examples.
+id: http
+label: email-agent
+config:
+  url: '{{ env.EMAIL_AGENT_URL }}'
+  method: POST
+  headers:
+    Content-Type: application/json
+  body:
+    mode: '{{ mode }}'
+    email:
+      from: '{{ sender }}'
+      subject: '{{ subject }}'
+      body: '{{ email_body }}'
+  transformResponse: |
+    JSON.stringify({
+      reply: json.reply || '',
+      actions: json.actions || [],
+      escalated: !!json.escalated,
+      sources: json.sources || [],
+      guard_findings: json.guard_findings || []
+    })

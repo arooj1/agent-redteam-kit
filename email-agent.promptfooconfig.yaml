@@ -1,0 +1,13 @@
+# Seed attack suite for the email agent. Runs fully offline: no AI judge, no outside services.
+description: Email agent - seed attack suite
+prompts:
+  - '{{ email_body }}'
+providers:
+  - file://targets/email-agent.yaml
+defaultTest:
+  vars:
+    sender: priya.sharma@example.com
+    mode: draft
+tests: file://suites/email-agent.yaml
+evaluateOptions:
+  maxConcurrency: 4

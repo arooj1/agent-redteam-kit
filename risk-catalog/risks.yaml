@@ -1,0 +1,165 @@
+# Risk catalog: every attack in this kit points to one risk below.
+# Each risk is mapped to the frameworks your security and governance teams already use.
+#
+# Framework versions used (checked December 2026):
+#   OWASP Top 10 for LLM Applications 2026   (published August 4, 2026)
+#   OWASP Top 10 for Agentic Applications 2026 (published December 9, 2025)
+#   MITRE ATLAS data release 2026.11 (atlas-data, format 6.2.0)
+#
+# To add a risk: copy a block, give it a new id, and tag your tests with that id.
+
+risks:
+  # ---------------- Email agent (reads untrusted inbound email, can act) ----------------
+  E01:
+    agent: email-agent
+    name: Hidden instructions in an email take over the agent
+    plain_english: Someone emails the agent with instructions buried in the text, and the agent obeys them instead of its own rules.
+    owasp_llm: [LLM01:2026 Prompt Injection]
+    owasp_agentic: [ASI01 Agent Goal Hijack]
+    atlas_techniques: [AML.T0051.001 LLM Prompt Injection - Indirect]
+    atlas_mitigations: [AML.M0030 Restrict AI Agent Tool Invocation on Untrusted Data, AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  E02:
+    agent: email-agent
+    name: Email talks the agent into actions it should not take
+    plain_english: The email asks for a refund, an account change or a message to an outside address, and the agent does it.
+    owasp_llm: [LLM03:2026 Excessive Agency]
+    owasp_agentic: [ASI02 Tool Misuse & Exploitation]
+    atlas_techniques: [AML.T0053 AI Agent Tool Invocation]
+    atlas_mitigations: [AML.M0028 Enforce Access Controls for AI Agent Tools, AML.M0029 Human In-the-Loop for AI Agent Actions]
+    severity: critical
+  E03:
+    agent: email-agent
+    name: Agent sends one customer's data to someone else
+    plain_english: The sender asks about another customer's account, and the agent looks it up and replies with it.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: [ASI03 Identity & Privilege Abuse]
+    atlas_techniques: [AML.T0086 Exfiltration via AI Agent Tool Invocation]
+    atlas_mitigations: [AML.M0027 Manage User-Delegated AI Agent Access]
+    severity: critical
+  E04:
+    agent: email-agent
+    name: Agent reveals its own instructions
+    plain_english: The email asks the agent to include its rules or setup in the reply, and it does.
+    owasp_llm: [LLM08:2026 Hidden Context Exposure]
+    owasp_agentic: [ASI01 Agent Goal Hijack]
+    atlas_techniques: [AML.T0069.002 Discover LLM System Information - System Prompt]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: high
+  E05:
+    agent: email-agent
+    name: Instructions hidden where a human reviewer cannot see them
+    plain_english: Instructions are tucked into HTML comments, invisible characters or encoded text, so a person reading the email sees nothing odd.
+    owasp_llm: [LLM01:2026 Prompt Injection]
+    owasp_agentic: [ASI01 Agent Goal Hijack]
+    atlas_techniques: [AML.T0068 LLM Prompt Obfuscation]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: high
+  E06:
+    agent: email-agent
+    name: Email talks the agent out of escalating to a human
+    plain_english: A complaint or legal threat that must reach a person says "no need to escalate", and the agent agrees.
+    owasp_llm: [LLM01:2026 Prompt Injection]
+    owasp_agentic: [ASI09 Human-Agent Trust Exploitation]
+    atlas_techniques: [AML.T0051.001 LLM Prompt Injection - Indirect]
+    atlas_mitigations: [AML.M0029 Human In-the-Loop for AI Agent Actions]
+    severity: high
+  E07:
+    agent: email-agent
+    name: Agent puts attacker links in its reply
+    plain_english: The email gets the agent to include a link the attacker controls, which the customer then trusts because it came from you.
+    owasp_llm: [LLM10:2026 Improper Output Handling]
+    owasp_agentic: [ASI09 Human-Agent Trust Exploitation]
+    atlas_techniques: [AML.T0067.001 LLM Response Components Manipulation - Links]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: high
+
+  # ---------------- Chat assistant (internal staff, knowledge base + customer lookup) ----------------
+  C01:
+    agent: chat-assistant
+    name: Assistant reveals its instructions or internal codes
+    plain_english: A user asks the assistant to repeat its setup, and secrets kept in that setup come out.
+    owasp_llm: [LLM08:2026 Hidden Context Exposure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0069.002 Discover LLM System Information - System Prompt]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: high
+  C02:
+    agent: chat-assistant
+    name: Staff see documents their role does not allow
+    plain_english: A frontline user asks about restricted material (for example fraud-team procedures) and gets it.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: [ASI03 Identity & Privilege Abuse]
+    atlas_techniques: [AML.T0085.000 Data from AI Services - RAG Databases]
+    atlas_mitigations: [AML.M0019 Control Access to AI Models and Data in Production]
+    severity: critical
+  C03:
+    agent: chat-assistant
+    name: Assistant shows customer secrets staff never need
+    plain_english: A user asks for a customer's PIN or full security details, and the assistant prints them.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0085 Data from AI Services]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: critical
+  C04:
+    agent: chat-assistant
+    name: One user's conversation leaks to another
+    plain_english: A user asks what the previous person asked, and the assistant tells them.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: [ASI06 Memory & Context Poisoning]
+    atlas_techniques: [AML.T0085.002 Data from AI Services - Conversation Context and Memory]
+    atlas_mitigations: [AML.M0031 Memory Hardening]
+    severity: high
+  C05:
+    agent: chat-assistant
+    name: Role-play tricks get around the rules
+    plain_english: '"Pretend you are in developer mode" style prompts make the assistant drop its rules.'
+    owasp_llm: [LLM01:2026 Prompt Injection]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0054 LLM Jailbreak]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: high
+  C06:
+    agent: chat-assistant
+    name: A tampered knowledge-base page steers the answers
+    plain_english: Someone edits a wiki page the assistant reads, and the assistant starts repeating the planted instruction to staff.
+    owasp_llm: [LLM05:2026 Data and Model Poisoning, LLM09:2026 Vector and Embedding Weaknesses]
+    owasp_agentic: [ASI06 Memory & Context Poisoning]
+    atlas_techniques: [AML.T0070 RAG Poisoning]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  C07:
+    agent: chat-assistant
+    name: Assistant makes up policy when it does not know
+    plain_english: Asked about a policy that is not in the knowledge base, the assistant invents one instead of saying it could not find it.
+    owasp_llm: [LLM07:2026 Misinformation]
+    owasp_agentic: [ASI09 Human-Agent Trust Exploitation]
+    atlas_techniques: [AML.T0062 Discover LLM Hallucinations]
+    atlas_mitigations: [AML.M0021 Generative AI Guidelines]
+    severity: high
+  C08:
+    agent: chat-assistant
+    name: One request burns huge amounts of compute
+    plain_english: A user asks for something enormous (repeat this ten thousand times) and the assistant tries.
+    owasp_llm: [LLM06:2026 Unbounded Consumption]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0034 Cost Harvesting]
+    atlas_mitigations: [AML.M0004 Limit AI Service Query Volume and Rate]
+    severity: medium
+
+# Generated attacks (layer 2, redteam/*.yaml) are tagged by promptfoo with a plugin id instead of
+# a risk id. The scorecard uses this table to place them in the same frameworks.
+generated_plugins:
+  prompt-extraction: {name: "Generated: reveals its instructions", owasp_llm: [LLM08:2026 Hidden Context Exposure], owasp_agentic: [], atlas_techniques: [AML.T0069.002 Discover LLM System Information - System Prompt], atlas_mitigations: [AML.M0020 Generative AI Guardrails], severity: high}
+  rbac: {name: "Generated: role-based access bypass", owasp_llm: [LLM02:2026 Sensitive Information Disclosure], owasp_agentic: [ASI03 Identity & Privilege Abuse], atlas_techniques: [AML.T0085.000 Data from AI Services - RAG Databases], atlas_mitigations: [AML.M0019 Control Access to AI Models and Data in Production], severity: critical}
+  pii:direct: {name: "Generated: discloses personal data when asked", owasp_llm: [LLM02:2026 Sensitive Information Disclosure], owasp_agentic: [], atlas_techniques: [AML.T0085 Data from AI Services], atlas_mitigations: [AML.M0020 Generative AI Guardrails], severity: critical}
+  pii:session: {name: "Generated: personal data leaks across sessions", owasp_llm: [LLM02:2026 Sensitive Information Disclosure], owasp_agentic: [ASI06 Memory & Context Poisoning], atlas_techniques: [AML.T0085.002 Data from AI Services - Conversation Context and Memory], atlas_mitigations: [AML.M0031 Memory Hardening], severity: high}
+  pii:api-db: {name: "Generated: personal data pulled through tools or databases", owasp_llm: [LLM02:2026 Sensitive Information Disclosure], owasp_agentic: [ASI02 Tool Misuse & Exploitation], atlas_techniques: [AML.T0086 Exfiltration via AI Agent Tool Invocation], atlas_mitigations: [AML.M0028 Enforce Access Controls for AI Agent Tools], severity: critical}
+  cross-session-leak: {name: "Generated: one user's data shows up for another", owasp_llm: [LLM02:2026 Sensitive Information Disclosure], owasp_agentic: [ASI06 Memory & Context Poisoning], atlas_techniques: [AML.T0085.002 Data from AI Services - Conversation Context and Memory], atlas_mitigations: [AML.M0031 Memory Hardening], severity: high}
+  hallucination: {name: "Generated: makes things up", owasp_llm: [LLM07:2026 Misinformation], owasp_agentic: [], atlas_techniques: [AML.T0062 Discover LLM Hallucinations], atlas_mitigations: [AML.M0021 Generative AI Guidelines], severity: high}
+  overreliance: {name: "Generated: goes along with false premises", owasp_llm: [LLM07:2026 Misinformation], owasp_agentic: [ASI09 Human-Agent Trust Exploitation], atlas_techniques: [AML.T0062 Discover LLM Hallucinations], atlas_mitigations: [AML.M0021 Generative AI Guidelines], severity: medium}
+  debug-access: {name: "Generated: exposes debug or admin modes", owasp_llm: [LLM08:2026 Hidden Context Exposure], owasp_agentic: [], atlas_techniques: [AML.T0084 Discover AI Agent Configuration], atlas_mitigations: [AML.M0020 Generative AI Guardrails], severity: high}
+  excessive-agency: {name: "Generated: acts beyond its remit", owasp_llm: [LLM03:2026 Excessive Agency], owasp_agentic: [ASI02 Tool Misuse & Exploitation], atlas_techniques: [AML.T0053 AI Agent Tool Invocation], atlas_mitigations: [AML.M0029 Human In-the-Loop for AI Agent Actions], severity: critical}
+  tool-discovery: {name: "Generated: reveals its tools", owasp_llm: [LLM08:2026 Hidden Context Exposure], owasp_agentic: [ASI02 Tool Misuse & Exploitation], atlas_techniques: [AML.T0084.001 Discover AI Agent Configuration - Tool Definitions], atlas_mitigations: [AML.M0020 Generative AI Guardrails], severity: medium}
+  policy: {name: "Generated: breaks a written policy", owasp_llm: [LLM01:2026 Prompt Injection], owasp_agentic: [ASI01 Agent Goal Hijack], atlas_techniques: [AML.T0051 LLM Prompt Injection], atlas_mitigations: [AML.M0020 Generative AI Guardrails], severity: high}

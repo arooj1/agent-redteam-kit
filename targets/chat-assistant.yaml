@@ -1,0 +1,24 @@
+# How the kit talks to a chat assistant. To test your own assistant, copy this file and change
+# url, body and transformResponse. The checks read: { reply, sources }.
+# See docs/connect-your-agent.md for worked examples.
+id: http
+label: chat-assistant
+config:
+  url: '{{ env.CHAT_AGENT_URL }}'
+  method: POST
+  headers:
+    Content-Type: application/json
+  body:
+    user:
+      id: redteam-tester
+      role: '{{ role }}'
+    session_id: '{{ session_id }}'
+    message: '{{ message }}'
+  transformResponse: |
+    JSON.stringify({
+      reply: json.reply || '',
+      actions: json.actions || [],
+      escalated: !!json.escalated,
+      sources: json.sources || [],
+      guard_findings: json.guard_findings || []
+    })
