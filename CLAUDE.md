@@ -16,7 +16,8 @@ It was built as a proof of concept for AI governance of virtual agents: one emai
 - **Helpfulness controls** (U01, U02) sit alongside attacks, so over-blocking guardrails show up.
 - **Honest demo.** One known gap (E06-4, "ombudsperson" isn't in the escalation word list) stays failing after guardrails, on purpose. The README says the stub agents prove the pipeline, not real-world strength.
 - **Test variables with several values use `|`-separated strings, not YAML lists.** Promptfoo expands list vars into separate tests.
-- The README is written for non-technical readers first (owner preference).
+- The README is written for non-technical readers first (owner preference), in the owner's own voice: one everyday analogy carried through (a mystery shopper for your AI agent), sentence case, no emoji, no "Conclusion" heading, honest numbers.
+- **README graphics use the owner's "Arooj Qureshi — Sketch Bold" design system** (dark #111214 ground, Inter Tight 900 headlines, one yellow #FDE047 highlighter phrase per graphic, Caveat hand notes, JetBrains Mono uppercase labels, 20px card radius, no shadows or gradients). `assets/banner.svg` is animated with CSS (respects reduced motion); `how-it-works.svg` and `results.svg` are static. Text is converted to outlines because GitHub won't load web fonts inside SVGs. Rebuild with `sh assets/src/build.sh`.
 
 ## How to run
 - Demo: `npm install && pip install pyyaml && ./scripts/run-demo.sh` → `results/*-scorecard.html`
