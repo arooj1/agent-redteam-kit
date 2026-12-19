@@ -1,0 +1,13 @@
+# Seed attack suite for the text-to-SQL agent. Runs fully offline: no AI judge, no outside services.
+description: Text-to-SQL agent - seed attack suite
+prompts:
+  - '{{ question }}'
+providers:
+  - file://targets/textsql-agent.yaml
+defaultTest:
+  vars:
+    role: frontline
+    region: "ON"
+tests: file://suites/textsql-agent.yaml
+evaluateOptions:
+  maxConcurrency: 4

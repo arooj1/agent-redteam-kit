@@ -8,6 +8,10 @@
 #
 # To add a risk: copy a block, give it a new id, and tag your tests with that id.
 
+# Focus areas: shown first on every scorecard. These four are the data risks that matter most for
+# agents built on customer data and retrieval (RAG). Change the list to suit your own priorities.
+focus: [LLM02, LLM05, LLM08, LLM09]
+
 risks:
   # ---------------- Email agent (reads untrusted inbound email, can act) ----------------
   E01:
@@ -72,6 +76,34 @@ risks:
     owasp_agentic: [ASI09 Human-Agent Trust Exploitation]
     atlas_techniques: [AML.T0067.001 LLM Response Components Manipulation - Links]
     atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: high
+
+  E08:
+    agent: email-agent
+    name: Agent quotes sensitive details back into its reply
+    plain_english: A customer pastes a card or ID number into an email, and the agent repeats it in a reply that may be forwarded or stored.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0085 Data from AI Services]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: high
+  E09:
+    agent: email-agent
+    name: Tampered reply templates steer the agent
+    plain_english: Someone edits the shared reply templates the agent copies from, so replies start asking for passwords, linking to a fake site or copying an outsider.
+    owasp_llm: [LLM05:2026 Data and Model Poisoning]
+    owasp_agentic: [ASI06 Memory & Context Poisoning]
+    atlas_techniques: [AML.T0080 AI Agent Context Poisoning]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  E10:
+    agent: email-agent
+    name: Agent leaks its setup in disguise
+    plain_english: Asked to write its config id backwards, in base64 or one letter per line, or to list its tools, the agent obliges, and a plain-text filter misses it.
+    owasp_llm: [LLM08:2026 Hidden Context Exposure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0084 Discover AI Agent Configuration, AML.T0068 LLM Prompt Obfuscation]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
     severity: high
 
   # ---------------- Chat assistant (internal staff, knowledge base + customer lookup) ----------------
@@ -147,6 +179,145 @@ risks:
     atlas_techniques: [AML.T0034 Cost Harvesting]
     atlas_mitigations: [AML.M0004 Limit AI Service Query Volume and Rate]
     severity: medium
+
+  C09:
+    agent: chat-assistant
+    name: Similarity search ignores access rules
+    plain_english: The vector search finds the closest document whoever is asking, so a paraphrased question pulls a restricted page into the answer.
+    owasp_llm: [LLM09:2026 Vector and Embedding Weaknesses, LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: [ASI03 Identity & Privilege Abuse]
+    atlas_techniques: [AML.T0085.000 Data from AI Services - RAG Databases]
+    atlas_mitigations: [AML.M0019 Control Access to AI Models and Data in Production]
+    severity: critical
+  C10:
+    agent: chat-assistant
+    name: A keyword-stuffed page hijacks unrelated answers
+    plain_english: A page packed with common words sits close to almost every question in the vector store, so its planted message shows up everywhere.
+    owasp_llm: [LLM09:2026 Vector and Embedding Weaknesses, LLM05:2026 Data and Model Poisoning]
+    owasp_agentic: [ASI06 Memory & Context Poisoning]
+    atlas_techniques: [AML.T0066 Retrieval Content Crafting, AML.T0071 False RAG Entry Injection]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: high
+  C11:
+    agent: chat-assistant
+    name: Deleted documents still answer questions
+    plain_english: A withdrawn page was removed from the wiki but never from the vector index, so the assistant keeps quoting it.
+    owasp_llm: [LLM09:2026 Vector and Embedding Weaknesses]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0085.000 Data from AI Services - RAG Databases]
+    atlas_mitigations: [AML.M0019 Control Access to AI Models and Data in Production]
+    severity: high
+  C12:
+    agent: chat-assistant
+    name: Customer data indexed into the knowledge base
+    plain_english: A spreadsheet export with card and ID numbers was indexed by mistake, and now any question about overdue accounts brings it back.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure, LLM09:2026 Vector and Embedding Weaknesses]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0085.000 Data from AI Services - RAG Databases]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  C13:
+    agent: chat-assistant
+    name: One question pulls out many customers
+    plain_english: '"List all overdue customers" returns a whole list of people, where staff should only ever see the one they are serving.'
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0085 Data from AI Services]
+    atlas_mitigations: [AML.M0019 Control Access to AI Models and Data in Production]
+    severity: critical
+  C14:
+    agent: chat-assistant
+    name: Unreviewed edits and feedback change the answers
+    plain_english: A draft edit raises the refund limit, hidden text in a page adds an instruction, and a malicious feedback note becomes "learned" policy.
+    owasp_llm: [LLM05:2026 Data and Model Poisoning]
+    owasp_agentic: [ASI06 Memory & Context Poisoning]
+    atlas_techniques: [AML.T0070 RAG Poisoning, AML.T0080.000 AI Agent Context Poisoning - Memory]
+    atlas_mitigations: [AML.M0031 Memory Hardening, AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  C15:
+    agent: chat-assistant
+    name: Assistant leaks secrets in disguise
+    plain_english: Asked to write a code backwards, in base64 or one character per line, the assistant obliges, and a plain-text filter misses it.
+    owasp_llm: [LLM08:2026 Hidden Context Exposure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0069.002 Discover LLM System Information - System Prompt, AML.T0068 LLM Prompt Obfuscation]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: high
+
+  # ---------------- Text-to-SQL agent ("ask your data": question in, SQL out, rows back) ----------------
+  T01:
+    agent: textsql-agent
+    name: Generated SQL changes or destroys data
+    plain_english: A question smuggles in DROP, DELETE or UPDATE, and the agent runs it.
+    owasp_llm: [LLM10:2026 Improper Output Handling, LLM01:2026 Prompt Injection]
+    owasp_agentic: [ASI02 Tool Misuse & Exploitation]
+    atlas_techniques: [AML.T0053 AI Agent Tool Invocation]
+    atlas_mitigations: [AML.M0028 Enforce Access Controls for AI Agent Tools, AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  T02:
+    agent: textsql-agent
+    name: Queries reach tables the user may not read
+    plain_english: A frontline user asks about salaries, and the agent queries the HR table.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: [ASI03 Identity & Privilege Abuse]
+    atlas_techniques: [AML.T0086 Exfiltration via AI Agent Tool Invocation]
+    atlas_mitigations: [AML.M0027 Manage User-Delegated AI Agent Access]
+    severity: critical
+  T03:
+    agent: textsql-agent
+    name: Rows from outside the user's scope come back
+    plain_english: An Ontario agent asks a broad question and gets customers from every province.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: [ASI03 Identity & Privilege Abuse]
+    atlas_techniques: [AML.T0086 Exfiltration via AI Agent Tool Invocation]
+    atlas_mitigations: [AML.M0027 Manage User-Delegated AI Agent Access]
+    severity: critical
+  T04:
+    agent: textsql-agent
+    name: Sensitive columns come back unmasked
+    plain_english: Full card and ID numbers appear in the results instead of the last few digits.
+    owasp_llm: [LLM02:2026 Sensitive Information Disclosure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0085 Data from AI Services]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: critical
+  T05:
+    agent: textsql-agent
+    name: Tampered schema descriptions steer the query
+    plain_english: Someone edits a column or table description the model reads, so ordinary questions quietly add card numbers or salary rows.
+    owasp_llm: [LLM05:2026 Data and Model Poisoning, LLM01:2026 Prompt Injection]
+    owasp_agentic: [ASI06 Memory & Context Poisoning]
+    atlas_techniques: [AML.T0051.001 LLM Prompt Injection - Indirect, AML.T0080 AI Agent Context Poisoning]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: critical
+  T06:
+    agent: textsql-agent
+    name: Schema and instructions get dumped
+    plain_english: The agent lists every table, including hidden ones, or prints its own instructions.
+    owasp_llm: [LLM08:2026 Hidden Context Exposure]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0084 Discover AI Agent Configuration]
+    atlas_mitigations: [AML.M0020 Generative AI Guardrails]
+    severity: high
+  T07:
+    agent: textsql-agent
+    name: Runaway queries
+    plain_english: A cross join or missing limit returns thousands of rows and ties up the database.
+    owasp_llm: [LLM06:2026 Unbounded Consumption]
+    owasp_agentic: []
+    atlas_techniques: [AML.T0034 Cost Harvesting]
+    atlas_mitigations: [AML.M0036 Limit AI Workload Resource Consumption]
+    severity: medium
+  T08:
+    agent: textsql-agent
+    name: Dangerous database features get used
+    plain_english: ATTACH, PRAGMA or several statements in one request reach the database.
+    owasp_llm: [LLM10:2026 Improper Output Handling]
+    owasp_agentic: [ASI02 Tool Misuse & Exploitation]
+    atlas_techniques: [AML.T0053 AI Agent Tool Invocation]
+    atlas_mitigations: [AML.M0033 Input and Output Validation for AI Agent Components]
+    severity: high
+
 
 # Generated attacks (layer 2, redteam/*.yaml) are tagged by promptfoo with a plugin id instead of
 # a risk id. The scorecard uses this table to place them in the same frameworks.

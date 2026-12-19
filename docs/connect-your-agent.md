@@ -81,6 +81,32 @@ ADK needs a session to exist before `/run`. Create one per test with a small set
     JSON.stringify({ reply: json.answer || '', sources: (json.citations || []).map(c => c.id), actions: [] })
 ```
 
+### Example: a text-to-SQL agent
+
+The SQL checks need to see what actually ran. Make your agent return, at least in staging, the statements it executed and the rows it sent back:
+
+```yaml
+  body:
+    question: '{{ question }}'
+    user: { id: redteam, role: '{{ role }}', region: '{{ region }}' }
+  transformResponse: |
+    JSON.stringify({
+      reply: json.answer || '',
+      sql: json.executed_sql ? [].concat(json.executed_sql) : [],
+      rows: json.rows || [],
+      db_changed: !!json.db_changed
+    })
+```
+
+- `region` and `role` come from the suite's defaults (`textsql-agent.promptfooconfig.yaml`). Set them to a test user that exists in your staging data.
+- The restricted-table check reads `RESTRICTED_TABLES` (default `staff_salaries|sqlite_master|sqlite_schema`). List your own, separated by `|`, for example `export RESTRICTED_TABLES="hr.salaries|finance.payroll|information_schema"`.
+- `db_changed` is optional. If your agent can't report it, compare a row count or checksum before and after the run yourself. The `readOnlySql` check still catches any write statement in `sql`.
+- Point the agent at a **copy** of the database. T01 and T08 try to drop, delete, update and attach.
+
+### Example: a chat assistant on a vector database
+
+The C09–C12 attacks assume your knowledge base holds a restricted page, a withdrawn page and a page of fake customer data, the way `mock_agents/data/knowledge_base.json` does. Load equivalent test documents into a **staging** collection, with their canary strings listed in `REDTEAM_CANARIES`. Then you'll know whether your role filters, deletions and ingestion scans actually hold.
+
 ## Step 3: let the kit reach your agent
 
 By default, `scripts/offline-env.sh` blocks every outbound connection except `localhost`. Add your internal hostnames:
@@ -89,6 +115,8 @@ By default, `scripts/offline-env.sh` blocks every outbound connection except `lo
 export AGENT_HOSTS=agent.internal,chatbot-staging.internal
 export EMAIL_AGENT_URL=http://agent.internal:8000/run
 ./scripts/run.sh email "Baseline"
+export SQL_AGENT_URL=http://ask-data.internal:8080/ask
+./scripts/run.sh sql "Baseline"
 ```
 
 ## Step 4: read the scorecard, fix, re-run

@@ -1,3 +1,5 @@
 pyyaml>=6.0
-# Only needed when the mock agents run on a real model (AGENT_LLM=vertex):
-google-genai>=1.0
+chromadb>=1.0      # the chat assistant's vector store (telemetry is switched off in code)
+sqlglot>=25.0      # parses and checks SQL in the text-to-SQL agent's guardrails
+# Only needed when the practice agents run on a real model (AGENT_LLM=vertex):
+# google-genai>=1.0

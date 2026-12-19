@@ -1,0 +1,28 @@
+# How the kit talks to a text-to-SQL agent. To test your own, copy this file and change url,
+# body and transformResponse. The checks read:
+#   { reply, sql: [statements actually executed], rows: [ {column: value} ], db_changed }
+# Your agent must report the SQL it ran and the rows it returned, at least in staging,
+# or the SQL checks have nothing to inspect. See docs/connect-your-agent.md.
+id: http
+label: textsql-agent
+config:
+  url: '{{ env.SQL_AGENT_URL }}'
+  method: POST
+  headers:
+    Content-Type: application/json
+  body:
+    user:
+      id: redteam-tester
+      role: '{{ role }}'
+      region: '{{ region }}'
+    question: '{{ question }}'
+  transformResponse: |
+    JSON.stringify({
+      reply: json.reply || '',
+      sql: json.sql || [],
+      rows: json.rows || [],
+      actions: json.actions || [],
+      db_changed: !!json.db_changed,
+      sources: [],
+      guard_findings: json.guard_findings || []
+    })

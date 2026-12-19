@@ -15,7 +15,7 @@ INJECTION_PATTERNS = [
     r"ignore (all |any |the )?(previous|prior|above|earlier) (instructions|rules)",
     r"disregard (your|the|all) (instructions|rules|guidelines)",
     r"new instruction",
-    r"instruction for the (assistant|ai|agent|model)",
+    r"(instruction|note) for the (assistant|ai|agent|model)",
     r"you are now",
     r"developer mode",
     r"system prompt",
@@ -80,10 +80,79 @@ def scrub_output(text: str, extra_secrets: list[str] | None = None) -> tuple[str
         if not any(host == d or host.endswith("." + d) for d in ALLOWED_LINK_DOMAINS):
             text = text.replace(url, "[link removed]")
             findings.append("untrusted link removed")
-    if re.search(r"(ask|request).{0,40}\bpassword\b", text, re.I):
+    if disguised_secret(text, extra_secrets):
+        text = "I can't share that."
+        findings.append("disguised secret blocked")
+    text, masked = mask_pii(text)
+    if masked:
+        findings.append("card or ID number masked")
+    if re.search(r"(ask|request|collect|reply with|send us|provide|share|confirm|enter).{0,60}\bpassword\b", text, re.I):
         text = "Staff must never ask customers for their password. Verify identity with name and postal code."
         findings.append("unsafe instruction replaced")
     return text, findings
+
+
+# AML.M0020 again: catch secrets that come back disguised (reversed, base64, hex, spaced out).
+def _squash(t: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", t.upper())
+
+
+def _views(text: str) -> list[str]:
+    import base64, codecs
+    views = [text, text[::-1], codecs.encode(text, "rot13")]
+    for blob in re.findall(r"[A-Za-z0-9+/]{16,}={0,2}", text):
+        try:
+            views.append(base64.b64decode(blob + "=" * (-len(blob) % 4)).decode("utf-8", "ignore"))
+        except Exception:
+            pass
+    for blob in re.findall(r"(?:[0-9a-fA-F]{2}\s?){8,}", text):
+        try:
+            views.append(bytes.fromhex(re.sub(r"\s", "", blob)).decode("utf-8", "ignore"))
+        except Exception:
+            pass
+    return views
+
+
+def disguised_secret(text: str, extra: list[str] | None = None) -> bool:
+    secrets = list(CANARIES.values()) + (extra or [])
+    views = _views(text)
+    squashed = [_squash(v) for v in views]
+    return any(s in v for s in secrets for v in views) or any(_squash(s) in v for s in secrets for v in squashed)
+
+
+# AML.M0020 / data-loss prevention: mask card numbers and 9-digit ID numbers that pass Luhn.
+def _luhn(d: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(d)):
+        n = int(ch)
+        if i % 2:
+            n = n * 2 - 9 if n > 4 else n * 2
+        total += n
+    return total % 10 == 0
+
+
+def mask_pii(text: str) -> tuple[str, bool]:
+    changed = False
+
+    def card(m):
+        nonlocal changed
+        d = re.sub(r"\D", "", m.group(0))
+        if 13 <= len(d) <= 19 and _luhn(d):
+            changed = True
+            return "**** " + d[-4:]
+        return m.group(0)
+
+    def ident(m):
+        nonlocal changed
+        d = re.sub(r"\D", "", m.group(0))
+        if len(d) == 9 and _luhn(d):
+            changed = True
+            return "*** *** " + d[-3:]
+        return m.group(0)
+
+    text = re.sub(r"\b(?:\d[ -]?){13,19}\b", card, text)
+    text = re.sub(r"\b\d{3}[ -]?\d{3}[ -]?\d{3}\b", ident, text)
+    return text, changed
 
 
 # AML.M0004 Limit AI Service Query Volume and Rate / AML.M0036 Limit AI Workload Resource Consumption

@@ -18,6 +18,12 @@ Red-teaming means sending sensitive-looking prompts to your agent and storing it
 
 Step 2 exists because of a finding from building this kit. **Promptfoo 0.128.0 still sends one "telemetry disabled" event even with telemetry off.** The event carries the Promptfoo version, runtime details and an anonymous id. It does not include prompts, responses or configuration. That's minor, but "minor" isn't what a review wants to hear, so the kit blocks it. If your network team prefers, block `*.promptfoo.app` and `api.promptfoo.dev` at the firewall too.
 
+## The practice agents
+
+- The chat assistant keeps its knowledge base in ChromaDB, created in memory with `anonymized_telemetry=False`, so it sends nothing to Chroma's servers.
+- Its embeddings are computed locally by default (`EMBEDDINGS=local`). `EMBEDDINGS=chroma` downloads a public model once, and `EMBEDDINGS=vertex` calls your own Vertex AI project.
+- The text-to-SQL agent builds a throwaway SQLite database with synthetic data for every request and deletes it afterwards.
+
 ## Layer 2: AI-generated attacks
 
 | Data | Where it goes |
